@@ -136,7 +136,7 @@
   <footer class="guide">
     <h2>다음 회차 갱신 방법</h2>
     <ol>
-      <li>매주 월요일 09:00에 <code>update.sh</code>가 자동 실행되어 <code>content.js</code>와 <code>history.js</code>를 새로 쓴다. 안 돌았으면 터미널에서 직접 실행한다.</li>
+      <li>매주 월요일 밤 10시에 <code>update.sh</code>가 자동 실행되어 <code>content.js</code>와 <code>history.js</code>를 새로 쓴다. 안 돌았으면 터미널에서 직접 실행한다.</li>
       <li>이 페이지를 새로고침해 내용과 빨간 글자 수를 확인하고, 출처 기사를 열어 사실관계를 검토한다.</li>
       <li>문제가 없으면 <code>git add content.js history.js</code> → <code>git commit</code> → <code>git push</code>.</li>
       <li>1~2분 뒤 GitHub Pages에 반영된다.</li>
@@ -297,7 +297,6 @@
       out.push("소제목: " + p.heading);
       out.push("본문:");
       out.push(p.body);
-      out.push("강조: " + p.highlight);
     });
     return out.join("\n");
   }
@@ -342,14 +341,9 @@
           countText: p.body, min: LIMIT.bodyMin, max: LIMIT.bodyMax,
           warnings: [
             longOnes.length ? LIMIT.sentence + "자 넘는 문장 " + longOnes.length + "개: “" + longOnes[0].slice(0, 20) + "…”" : "",
-            paraCount < 2 || paraCount > 3 ? "단락 " + paraCount + "개 (기준 2~3개)" : ""
+            paraCount < 2 || paraCount > 3 ? "단락 " + paraCount + "개 (기준 2~3개)" : "",
+            hlFound ? "" : "강조 구절이 본문에 없음"
           ]
-        }),
-        row({
-          label: "강조",
-          value: p.highlight,
-          countText: p.highlight,
-          warnings: [hlFound ? "" : "강조 구절이 본문에 없음"]
         })
       ]));
     });
@@ -365,7 +359,6 @@
       out.push("■ " + (i + 2) + "장 용어");
       out.push("용어: " + x.word);
       out.push("설명: " + x.desc);
-      out.push("강조: " + x.highlight);
     });
     return out.join("\n");
   }
@@ -392,12 +385,7 @@
           label: "설명",
           value: withMark(desc, hlFound ? x.highlight : null),
           copy: desc,
-          countText: desc, max: LIMIT.wordDesc
-        }),
-        row({
-          label: "강조",
-          value: x.highlight,
-          countText: x.highlight,
+          countText: desc, max: LIMIT.wordDesc,
           warnings: [hlFound ? "" : "강조 구절이 설명에 없음"]
         })
       ];
