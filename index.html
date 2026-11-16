@@ -104,11 +104,6 @@
   .source a { color: var(--text); flex: 1; min-width: 0; }
   .source .warn { margin: 0; }
 
-  /* 하단 안내 */
-  footer.guide { border-top: 1px solid var(--line); padding-top: 24px; color: var(--muted); font-size: 14px; }
-  footer.guide h2 { color: var(--text); font-size: 16px; margin: 0 0 8px; }
-  footer.guide ol { padding-left: 20px; margin: 0 0 12px; }
-  footer.guide code { background: #F0EEEA; padding: 1px 6px; border-radius: 4px; font-size: 13px; }
 
   .error { padding: 16px; border: 1px solid var(--danger); color: var(--danger); border-radius: var(--radius); background: var(--surface); }
 
@@ -133,20 +128,9 @@
 
   <main id="app"></main>
 
-  <footer class="guide">
-    <h2>다음 회차 갱신 방법</h2>
-    <ol>
-      <li>매주 월요일 밤 10시에 <code>update.sh</code>가 자동 실행되어 <code>content.js</code>와 <code>history.js</code>를 새로 쓴다. 안 돌았으면 터미널에서 직접 실행한다.</li>
-      <li>이 페이지를 새로고침해 내용과 빨간 글자 수를 확인하고, 출처 기사를 열어 사실관계를 검토한다.</li>
-      <li>문제가 없으면 <code>git add content.js history.js</code> → <code>git commit</code> → <code>git push</code>.</li>
-      <li>1~2분 뒤 GitHub Pages에 반영된다.</li>
-    </ol>
-    <div id="history-info"></div>
-  </footer>
 </div>
 
 <script src="content.js"></script>
-<script src="history.js"></script>
 <script>
 (function () {
   "use strict";
@@ -408,10 +392,6 @@
   if (CONTENT.news) app.appendChild(renderNews(CONTENT.news));
   if (CONTENT.words) app.appendChild(renderWords(CONTENT.words));
 
-  var h = typeof HISTORY !== "undefined" && Array.isArray(HISTORY) ? HISTORY : null;
-  document.getElementById("history-info").textContent = h
-    ? "history.js에 기록된 지난 회차: " + h.length + "건" + (h.length ? " (최근: " + h[h.length - 1].week + ")" : "")
-    : "history.js를 불러오지 못했습니다.";
 })();
 </script>
 </body>
