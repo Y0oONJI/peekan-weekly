@@ -1,15 +1,10 @@
 # 피칸 주간 콘텐츠 허브 — 구현 기획서
 
-## 0. 먼저 할 일
+## 0. 현재 상태
 
-이 문서를 받은 작업자(또는 Claude Code)는 **아래 두 가지만 하고 멈춘다.**
-
-1. 로컬에 `peekan-weekly` 저장소를 만든다 (`git init`, `.gitignore` 포함)
-2. 이 문서를 저장소 루트에 `SPEC.md`로 저장한다
-3. 끝났다고 사용자에게 알리고 **다음 지시를 기다린다**
-
-구현(3번 이후)은 사용자가 따로 요청할 때 시작한다. 원격 저장소 연결,
-커밋, 푸시는 모두 사용자가 직접 한다.
+- 저장소: `~/Desktop/Prj-WorkSpace/peekan-weekly`
+- 원격: https://github.com/Y0oONJI/peekan-weekly (Public, 브랜치 `master`)
+- 구현은 7번 순서대로, 사용자가 요청할 때 한 단계씩 진행한다
 
 ---
 
@@ -22,8 +17,10 @@
 이 프로젝트는 **그 앞단을 자동화하고, 제작자는 복사해 붙여넣기만 하게** 만든다.
 
 목표
-- 매주 월요일 아침, 콘텐츠 초안이 웹페이지에 갱신되어 있다
+- 매주 월요일 아침, 그 주의 **뉴스 주제와 용어가 함께** 웹페이지에 갱신되어 있다
+- 지난 회차와 주제·용어가 겹치지 않는다
 - 당번은 페이지에서 버튼으로 문구를 복사해 피그마에 붙여넣는다
+- 페이지는 GitHub Pages로 배포해 링크로 본다
 - 운영 비용 0원 (GitHub Pages + 로컬 cron + 기존 Claude 구독)
 
 자동화하지 않는 것
@@ -35,7 +32,12 @@
 
 ## 2. 콘텐츠
 
-두 가지 포맷을 격주로 번갈아 발행한다.
+**매주 두 가지를 함께 발행한다.** 격주로 번갈아 내지 않는다.
+
+- 뉴스 요약 1건 (2-1)
+- 용어 설명 1세트 (2-2)
+
+두 묶음의 카테고리는 같지 않아도 된다. 각자 2-3 규칙을 따른다.
 
 ### 2-1. 뉴스 요약 (매거진형, 5장)
 
@@ -45,7 +47,6 @@
 
 | 필드 | 설명 | 분량 |
 |---|---|---|
-| `week` | 발행 주차 | "11월 3주차 피칸 주간뉴스" |
 | `category` | 카테고리 | 2-3 참고 |
 | `coverTitle` | 제목 2줄 | 각 줄 15자 이내 |
 
@@ -68,18 +69,17 @@
 | `terms` | 본문에 나온 용어 2~3개 | 용어명 + 설명 25자 이내 |
 | `source` | 출처 | 언론사, 기사 제목, URL |
 
-### 2-2. 용어 설명 (카드형, 6장)
+### 2-2. 용어 설명 (카드형, 7장)
 
 표지 1장 + 용어 6장.
 
 | 필드 | 설명 | 분량 |
 |---|---|---|
-| `week` | 발행 주차 | |
 | `category` | 카테고리 | 2-3 참고 |
 | `coverTitle` | 표지 제목 | "경제 뉴스 단어 분석" 등 |
-| `words[].word` | 용어 | |
-| `words[].lines` | 설명 3줄 | 각 줄 12자 이내 |
-| `words[].highlight` | 강조할 조각 | 설명 안에 등장하는 말 1개 |
+| `list[].word` | 용어 | |
+| `list[].lines` | 설명 3줄 | 각 줄 12자 이내 |
+| `list[].highlight` | 강조할 조각 | 설명 안에 등장하는 말 1개 |
 
 용어는 **그 주 기사에 실제로 등장한 것**으로 고른다. 검색으로 확인한다.
 
@@ -107,7 +107,15 @@
 
 카테고리를 인위적으로 묶거나 하위 분류를 만들지 않는다.
 
-### 2-4. 공통 작성 규칙
+### 2-4. 중복 방지
+
+`history.js`(3-2)에 지난 회차 기록을 쌓고, 새 회차를 만들 때 먼저 읽는다.
+
+- 뉴스 주제: 이미 다룬 사건이나 이슈는 다시 쓰지 않는다
+- 용어: 이미 나온 용어는 다시 쓰지 않는다. 뉴스 마무리 장의 `terms`도 포함한다
+- 뉴스 카테고리는 가능하면 직전 회차와 다르게 고른다
+
+### 2-5. 공통 작성 규칙
 
 - 설명체. 감탄사, 이모지, 과장 표현을 쓰지 않는다
 - 한 문장 40자 이내
@@ -123,15 +131,19 @@
 ```
 peekan-weekly/
 ├── index.html      화면. 구조와 디자인
-├── content.js      이번 회차 내용. 매주 이 파일만 바뀐다
+├── content.js      이번 회차 내용. 매주 통째로 교체된다
+├── history.js      지난 회차 기록. 매주 한 줄씩 추가된다
+├── fonts/          Pretendard 폰트 파일과 라이선스(OFL)
 ├── update.sh       주간 갱신 스크립트
 ├── SPEC.md         이 문서
 └── .gitignore
 ```
 
 **내용을 분리하는 이유**: 자동 갱신 때 AI가 HTML을 직접 고치면 레이아웃이
-깨질 위험이 크다. 내용만 담은 파일을 따로 두고 그것만 통째로 교체하면
+깨질 위험이 크다. 내용만 담은 파일을 따로 두고 그것만 교체하면
 화면 구조는 건드려지지 않는다.
+
+DB는 쓰지 않는다. 기록은 `history.js` 텍스트 파일 하나로 충분하다.
 
 ### 3-1. content.js
 
@@ -140,43 +152,64 @@ peekan-weekly/
 
 ```javascript
 const CONTENT = {
-  type: "news",              // "news" 또는 "words"
   week: "11월 3주차 피칸 주간뉴스",
   publishedAt: "2026-11-16",
-  category: "경제",
 
-  // type === "news" 일 때
-  coverTitle: ["하루 만에 3.59%,", "코스피에 무슨 일?"],
-  pages: [
-    { heading: "무슨 일이 있었나", body: "...", highlight: "..." },
-    { heading: "왜 그런가",       body: "...", highlight: "..." },
-    { heading: "그래서 뭐가 달라지나", body: "...", highlight: "..." }
-  ],
-  terms: [
-    { word: "순매도", desc: "산 것보다 판 게 많은 상태" }
-  ],
-  source: { press: "파이낸셜뉴스", title: "...", url: "https://..." },
+  news: {
+    category: "경제",
+    coverTitle: ["하루 만에 3.59%,", "코스피에 무슨 일?"],
+    pages: [
+      { heading: "무슨 일이 있었나", body: "...", highlight: "..." },
+      { heading: "왜 그런가",       body: "...", highlight: "..." },
+      { heading: "그래서 뭐가 달라지나", body: "...", highlight: "..." }
+    ],
+    terms: [
+      { word: "순매도", desc: "산 것보다 판 게 많은 상태" }
+    ],
+    source: { press: "파이낸셜뉴스", title: "...", url: "https://..." }
+  },
 
-  // type === "words" 일 때
-  words: [
-    { word: "실적 발표", lines: ["기업이 석 달 동안", "얼마를 벌었는지", "공개하는 성적표"], highlight: "성적표" }
-  ]
+  words: {
+    category: "경제",
+    coverTitle: "경제 뉴스 단어 분석",
+    list: [
+      { word: "실적 발표", lines: ["기업이 석 달 동안", "얼마를 벌었는지", "공개하는 성적표"], highlight: "성적표" }
+    ]
+  }
 };
 ```
+
+### 3-2. history.js
+
+```javascript
+const HISTORY = [
+  {
+    week: "11월 3주차",
+    publishedAt: "2026-11-16",
+    newsCategory: "경제",
+    newsTopic: "코스피 하루 3.59% 하락",
+    words: ["순매도", "실적 발표", "..."]   // terms + list 전부
+  }
+];
+```
+
+- 가장 최근 회차를 배열 맨 뒤에 추가한다
+- 기존 항목은 고치거나 지우지 않는다
 
 ---
 
 ## 4. 화면 요구사항 (index.html)
 
 ### 4-1. 구성
-- 상단: 주차, 발행일, 카테고리 태그
-- `CONTENT.type` 값에 따라 뉴스 요약 또는 용어 설명 레이아웃을 그린다
+- 상단: 주차, 발행일
+- 본문: **뉴스 요약 → 용어 설명** 순서로 두 섹션을 모두 그린다.
+  섹션마다 카테고리 태그를 단다
 - 하단: 다음 회차 갱신 방법 안내
 
 ### 4-2. 복사 기능
 - 모든 텍스트 항목 옆에 복사 버튼
 - 본문 블록마다 "이 장 전체 복사"
-- 맨 아래 "전체 복사" — 피그마 레이어 순서대로 라벨을 붙여서
+- 섹션마다 "전체 복사" — 피그마 레이어 순서대로 라벨을 붙여서
 - 복사 성공 시 버튼에 1.2초간 피드백 표시
 - `navigator.clipboard` 사용, 실패하면 `textarea` + `execCommand` 폴백
 
@@ -185,9 +218,10 @@ const CONTENT = {
 바꾼다. 피그마에 넣기 전에 넘치는 문구를 알아챌 수 있어야 한다.
 
 ### 4-4. 디자인
-- 폰트: Pretendard 우선, 없으면 Apple SD Gothic Neo
+- 폰트: Pretendard. `fonts/`에 넣은 파일을 `@font-face`로 불러온다.
+  대체 순서 `Pretendard, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif`
 - 배경 `#FBFAF8`, 본문 `#111214`, 강조 `#F2765A`, 경계선 `#E8E6E3`
-- 외부 CDN에서 폰트나 CSS를 불러오지 않는다. 시스템 폰트 또는 로컬 파일만 쓴다
+- 외부 CDN에서 폰트나 CSS를 불러오지 않는다. 로컬 파일만 쓴다
 - 본문 폭 최대 820px, 가운데 정렬
 - 600px 이하에서는 라벨을 위로 올려 세로로 쌓는다
 - 의존성 없는 순수 HTML/CSS/JS. 빌드 도구를 쓰지 않는다
@@ -201,46 +235,61 @@ const CONTENT = {
 ## 5. 주간 갱신 (update.sh)
 
 매주 월요일 오전 9시에 cron으로 실행한다.
-**`content.js`를 새로 쓰는 데서 끝난다. 커밋과 푸시는 하지 않는다.**
+**`content.js`와 `history.js`를 쓰는 데서 끝난다. 커밋과 푸시는 하지 않는다.**
 
 ```bash
 #!/bin/bash
 set -e
-cd ~/peekan-weekly
+cd /Users/namyundi/Desktop/Prj-WorkSpace/peekan-weekly
 
 /full/path/to/claude -p "$(cat <<'EOP'
-SPEC.md를 읽고, 이번 주 콘텐츠로 content.js 파일 전체를 새로 써줘.
+SPEC.md를 읽고 이번 주 회차를 만들어줘.
 
-- 지난 회차의 type을 확인해 이번 주는 반대 포맷으로 만들 것
-  (news 였으면 words, words 였으면 news)
-- SPEC.md 2번의 카테고리 규칙, 분량, 작성 규칙을 지킬 것
+- 먼저 history.js를 읽고, 이미 다룬 뉴스 주제와 용어는 쓰지 말 것
+- content.js 전체를 새로 쓸 것. 뉴스 요약과 용어 설명을 둘 다 채울 것
+- history.js 배열 맨 뒤에 이번 회차 항목을 추가할 것. 기존 항목은 건드리지 말 것
+- SPEC.md 2번의 카테고리 규칙, 분량, 중복 방지, 작성 규칙을 지킬 것
 - 웹 검색으로 이번 주 실제 기사를 확인하고 쓸 것
 - 기사에 없는 내용을 지어내지 말 것
 - source.url은 실제로 열리는 주소일 것
-- content.js 외의 파일은 건드리지 말 것
+- content.js와 history.js 외의 파일은 건드리지 말 것
 EOP
-)" --allowedTools "WebSearch,WebFetch,Read,Write"
+)" --allowedTools "WebSearch,WebFetch,Read,Write,Edit"
 
-echo "content.js 갱신 완료. 내용 확인 후 직접 커밋하세요."
+echo "갱신 완료. 내용 확인 후 직접 커밋·푸시하세요."
 ```
 
-cron 등록
+cron 등록 (`crontab -e`)
 ```
-0 9 * * 1 /Users/계정명/peekan-weekly/update.sh >> /tmp/peekan.log 2>&1
+0 9 * * 1 /Users/namyundi/Desktop/Prj-WorkSpace/peekan-weekly/update.sh >> /tmp/peekan.log 2>&1
 ```
 
 주의
 - cron은 PATH를 거의 물려받지 않는다. `which claude`로 확인한 전체 경로를 쓴다
+- **macOS는 cron이 바탕화면(Desktop) 폴더에 접근하는 것을 막는다.**
+  둘 중 하나를 해야 한다
+  - 시스템 설정 → 개인정보 보호 및 보안 → 전체 디스크 접근 권한에 `/usr/sbin/cron` 추가
+  - 또는 프로젝트를 바탕화면 밖(예: `~/peekan-weekly`)으로 옮기고 위 경로를 바꾼다
 - 맥이 꺼져 있으면 건너뛴다. 안 돌았으면 스크립트를 직접 실행한다
+- 실패 여부는 `/tmp/peekan.log`에서 확인한다
 
 ---
 
-## 6. 운영 흐름
+## 6. 배포 (GitHub Pages)
+
+- 저장소 Settings → Pages → Source: Deploy from a branch → Branch `master`, 폴더 `/ (root)`
+- 주소: https://y0oonji.github.io/peekan-weekly/
+- 푸시하면 1~2분 뒤 반영된다
+- 무료 계정이라 저장소는 Public이어야 한다
+
+---
+
+## 7. 운영 흐름
 
 | 시점 | 주체 | 할 일 |
 |---|---|---|
-| 월 09:00 | 자동 | 뉴스 검색 → content.js 갱신 |
-| 월 오전 | 당번 | 내용과 출처 기사 확인 → 커밋·푸시 |
+| 월 09:00 | 자동 | 뉴스 검색 → content.js, history.js 갱신 |
+| 월 오전 | 당번 | 내용과 출처 기사 확인 → 커밋·푸시 → Pages 반영 |
 | 월~화 | 당번 | 문구 복사해 피그마 적용, 이미지 작업 |
 | 화 | 당번 | 인스타 업로드 |
 
@@ -248,16 +297,18 @@ cron 등록
 
 ---
 
-## 7. 구현 순서
+## 8. 구현 순서
 
-0번만 지금 하고 멈춘다. 나머지는 사용자 요청 후 진행한다.
+사용자가 요청할 때 한 단계씩 진행한다.
 
-0. 저장소 생성 + 이 문서 저장 → 사용자에게 보고
-1. `content.js` — 샘플 데이터로 두 타입 모두 작성
-2. `index.html` — 두 타입 렌더링, 복사 기능, 글자 수 표시
-3. `update.sh` — 갱신 스크립트
+0. ~~저장소 생성 + 이 문서 저장~~ (완료)
+1. `content.js`, `history.js` — 샘플 데이터 작성
+2. `fonts/` — Pretendard 파일과 라이선스 추가
+3. `index.html` — 두 섹션 렌더링, 복사 기능, 글자 수 표시
+4. GitHub Pages 켜기
+5. `update.sh` — 갱신 스크립트, cron 등록 안내
 
 지킬 것
 - 한 번에 다 만들지 말고 단계마다 브라우저에서 확인한다
 - 외부 라이브러리를 추가하지 않는다
-- 커밋과 푸시는 사용자가 한다. 대신 실행하지 않는다
+- 커밋과 푸시는 사용자가 한다. 사용자가 요청할 때만 대신 실행한다
