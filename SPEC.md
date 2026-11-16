@@ -2,7 +2,7 @@
 
 ## 0. 현재 상태
 
-- 저장소: `~/Desktop/Prj-WorkSpace/peekan-weekly`
+- 저장소: `~/Desktop/Prj_WorkSpace/peekan-weekly`
 - 원격: https://github.com/Y0oONJI/peekan-weekly (Public, 브랜치 `master`)
 - 구현은 7번 순서대로, 사용자가 요청할 때 한 단계씩 진행한다
 
@@ -39,7 +39,7 @@
 
 두 묶음의 카테고리는 같지 않아도 된다. 각자 2-3 규칙을 따른다.
 
-### 2-1. 뉴스 요약 (매거진형, 5장)
+### 2-1. 뉴스 요약 (매거진형, 4장)
 
 인스타 피드 1080 x 1350 (4:5) 세로형.
 
@@ -62,12 +62,11 @@
 | `body` | 본문 | 200~280자, 2~3단락 |
 | `highlight` | 강조 구절 | 본문에 실제로 등장하는 조각 1개 |
 
-**마무리 1장**
+**원문 기사** — 카드로 만들지 않는다. 당번이 사실관계를 확인하는 용도다.
 
 | 필드 | 설명 | 분량 |
 |---|---|---|
-| `terms` | 본문에 나온 용어 2~3개 | 용어명 + 설명 25자 이내 |
-| `source` | 출처 | 언론사, 기사 제목, URL |
+| `source` | 원문 기사 | 언론사, 기사 제목, URL |
 
 ### 2-2. 용어 설명 (카드형, 7장)
 
@@ -78,7 +77,7 @@
 | `category` | 카테고리 | 2-3 참고 |
 | `coverTitle` | 표지 제목 | "경제 뉴스 단어 분석" 등 |
 | `list[].word` | 용어 | |
-| `list[].lines` | 설명 3줄 | 각 줄 12자 이내 |
+| `list[].desc` | 설명 한 덩어리 | 36자 이내. 줄바꿈은 넣지 않는다 (피그마에서 나눈다) |
 | `list[].highlight` | 강조할 조각 | 설명 안에 등장하는 말 1개 |
 
 용어는 **그 주 기사에 실제로 등장한 것**으로 고른다. 검색으로 확인한다.
@@ -112,7 +111,7 @@
 `history.js`(3-2)에 지난 회차 기록을 쌓고, 새 회차를 만들 때 먼저 읽는다.
 
 - 뉴스 주제: 이미 다룬 사건이나 이슈는 다시 쓰지 않는다
-- 용어: 이미 나온 용어는 다시 쓰지 않는다. 뉴스 마무리 장의 `terms`도 포함한다
+- 용어: 이미 나온 용어는 다시 쓰지 않는다
 - 뉴스 카테고리는 가능하면 직전 회차와 다르게 고른다
 
 ### 2-5. 공통 작성 규칙
@@ -163,9 +162,6 @@ const CONTENT = {
       { heading: "왜 그런가",       body: "...", highlight: "..." },
       { heading: "그래서 뭐가 달라지나", body: "...", highlight: "..." }
     ],
-    terms: [
-      { word: "순매도", desc: "산 것보다 판 게 많은 상태" }
-    ],
     source: { press: "파이낸셜뉴스", title: "...", url: "https://..." }
   },
 
@@ -173,7 +169,7 @@ const CONTENT = {
     category: "경제",
     coverTitle: "경제 뉴스 단어 분석",
     list: [
-      { word: "실적 발표", lines: ["기업이 석 달 동안", "얼마를 벌었는지", "공개하는 성적표"], highlight: "성적표" }
+      { word: "실적 발표", desc: "기업이 석 달 동안 얼마를 벌었는지 공개하는 성적표", highlight: "성적표" }
     ]
   }
 };
@@ -188,7 +184,7 @@ const HISTORY = [
     publishedAt: "2026-11-16",
     newsCategory: "경제",
     newsTopic: "코스피 하루 3.59% 하락",
-    words: ["순매도", "실적 발표", "..."]   // terms + list 전부
+    words: ["실적 발표", "..."]   // 용어 설명 list 전부
   }
 ];
 ```
@@ -204,6 +200,7 @@ const HISTORY = [
 - 상단: 주차, 발행일
 - 본문: **뉴스 요약 → 용어 설명** 순서로 두 섹션을 모두 그린다.
   섹션마다 카테고리 태그를 단다
+- 뉴스 요약 맨 위에 원문 기사 링크를 둔다 (새 탭으로 열기, 링크 복사)
 - 하단: 다음 회차 갱신 방법 안내
 
 ### 4-2. 복사 기능
@@ -226,9 +223,8 @@ const HISTORY = [
 - 600px 이하에서는 라벨을 위로 올려 세로로 쌓는다
 - 의존성 없는 순수 HTML/CSS/JS. 빌드 도구를 쓰지 않는다
 
-### 4-5. 미리보기 (선택)
-본문을 4:5 비율 카드로 보여주는 영역. 실제 디자인과 같을 필요는 없고
-글이 넘치는지 가늠하는 용도다.
+### 4-5. 미리보기
+두지 않는다. 글자 수 표시(4-3)로 충분하다.
 
 ---
 
@@ -237,31 +233,22 @@ const HISTORY = [
 매주 월요일 오전 9시에 cron으로 실행한다.
 **`content.js`와 `history.js`를 쓰는 데서 끝난다. 커밋과 푸시는 하지 않는다.**
 
-```bash
-#!/bin/bash
-set -e
-cd /Users/namyundi/Desktop/Prj-WorkSpace/peekan-weekly
+스크립트가 하는 일
+1. 스크립트가 있는 폴더로 이동한다. 폴더를 옮겨도 경로를 고칠 필요가 없다
+2. `claude -p`로 이번 회차를 만든다. 허용 도구는 `WebSearch,WebFetch,Read,Write,Edit`
+   - history.js를 먼저 읽고 겹치는 주제·용어를 피한다
+   - content.js를 통째로 새로 쓰고, history.js 맨 뒤에 한 항목을 추가한다
+   - 웹 검색으로 실제 기사를 확인하고, source.url을 직접 열어 본다
+3. 결과를 점검해 로그에 남긴다
+   - content.js, history.js 외의 파일이 바뀌었는지
+   - history.js 기존 항목이 그대로인지, 1건만 늘었는지
+   - 2-1, 2-2 분량, 정치 카테고리 여부, 이미 다룬 용어 여부
 
-/full/path/to/claude -p "$(cat <<'EOP'
-SPEC.md를 읽고 이번 주 회차를 만들어줘.
-
-- 먼저 history.js를 읽고, 이미 다룬 뉴스 주제와 용어는 쓰지 말 것
-- content.js 전체를 새로 쓸 것. 뉴스 요약과 용어 설명을 둘 다 채울 것
-- history.js 배열 맨 뒤에 이번 회차 항목을 추가할 것. 기존 항목은 건드리지 말 것
-- SPEC.md 2번의 카테고리 규칙, 분량, 중복 방지, 작성 규칙을 지킬 것
-- 웹 검색으로 이번 주 실제 기사를 확인하고 쓸 것
-- 기사에 없는 내용을 지어내지 말 것
-- source.url은 실제로 열리는 주소일 것
-- content.js와 history.js 외의 파일은 건드리지 말 것
-EOP
-)" --allowedTools "WebSearch,WebFetch,Read,Write,Edit"
-
-echo "갱신 완료. 내용 확인 후 직접 커밋·푸시하세요."
-```
+`claude` 경로는 기본값 `/usr/local/bin/claude`. 다르면 `CLAUDE_BIN` 환경변수로 넘긴다.
 
 cron 등록 (`crontab -e`)
 ```
-0 9 * * 1 /Users/namyundi/Desktop/Prj-WorkSpace/peekan-weekly/update.sh >> /tmp/peekan.log 2>&1
+0 9 * * 1 /Users/myun/Desktop/Prj_WorkSpace/peekan-weekly/update.sh >> /tmp/peekan.log 2>&1
 ```
 
 주의

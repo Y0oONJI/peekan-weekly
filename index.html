@@ -94,30 +94,15 @@
   button.copy.done { background: var(--ok); border-color: var(--ok); color: #fff; }
   button.copy.fail { background: var(--danger); border-color: var(--danger); color: #fff; }
 
-  /* 미리보기 */
-  details.preview { margin-top: 18px; }
-  details.preview summary { cursor: pointer; font-size: 14px; font-weight: 600; color: var(--muted); }
-  .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; margin-top: 12px; }
-  .card {
-    position: relative; aspect-ratio: 4 / 5; container-type: inline-size;
-    background: var(--surface); border: 1px solid var(--line); border-radius: 6px;
-    padding: 7cqw; display: flex; flex-direction: column; overflow: hidden;
+  /* 원문 기사 링크 */
+  .source {
+    display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+    padding: 10px 14px; margin-bottom: 14px;
+    border: 1px dashed var(--line); border-radius: var(--radius); font-size: 14px;
   }
-  .card.dark { background: var(--text); color: #fff; }
-  .card .c-tag { font-size: 3.4cqw; font-weight: 600; color: var(--accent); margin-bottom: 3cqw; }
-  .card .c-title { font-size: 9cqw; font-weight: 700; line-height: 1.25; letter-spacing: -0.02em; white-space: pre-line; margin-top: auto; }
-  .card .c-head { font-size: 5.6cqw; font-weight: 700; margin-bottom: 4cqw; }
-  .card .c-word { font-size: 9cqw; font-weight: 700; margin-bottom: 6cqw; }
-  .card .c-body { flex: 1; min-height: 0; overflow: hidden; font-size: 3.4cqw; line-height: 1.65; white-space: pre-wrap; }
-  .card .c-lines { font-size: 6cqw; font-weight: 500; line-height: 1.5; }
-  .card .c-small { font-size: 3cqw; color: var(--muted); }
-  .card .c-term { margin-bottom: 3cqw; }
-  .card .c-term b { display: block; font-size: 4cqw; }
-  .card .c-no { position: absolute; right: 4cqw; bottom: 3cqw; font-size: 3cqw; color: var(--muted); }
-  .card .c-over {
-    position: absolute; left: 0; right: 0; bottom: 0; padding: 1.5cqw;
-    background: var(--danger); color: #fff; font-size: 3.4cqw; font-weight: 700; text-align: center;
-  }
+  .source-label { color: var(--muted); font-size: 13px; font-weight: 600; }
+  .source a { color: var(--text); flex: 1; min-width: 0; }
+  .source .warn { margin: 0; }
 
   /* 하단 안내 */
   footer.guide { border-top: 1px solid var(--line); padding-top: 24px; color: var(--muted); font-size: 14px; }
@@ -136,7 +121,6 @@
     .row .side { grid-column: 2; grid-row: 1; }
     .row .value { grid-column: 1 / -1; grid-row: 2; }
     .warn { grid-column: 1 / -1; grid-row: 3; margin-top: 0; }
-    .cards { grid-template-columns: repeat(2, 1fr); }
   }
 </style>
 </head>
@@ -174,8 +158,7 @@
     bodyMin: 200,
     bodyMax: 280,
     sentence: 40,
-    termDesc: 25,
-    wordLine: 12
+    wordDesc: 36
   };
 
   // ---------- 유틸 ----------
@@ -316,18 +299,26 @@
       out.push(p.body);
       out.push("강조: " + p.highlight);
     });
-    out.push("");
-    out.push("■ " + ((n.pages || []).length + 2) + "장 마무리");
-    (n.terms || []).forEach(function (t, i) { out.push("용어 " + (i + 1) + ": " + t.word + " — " + t.desc); });
-    if (n.source) out.push("출처: " + n.source.press + ", 「" + n.source.title + "」 " + n.source.url);
     return out.join("\n");
   }
 
   function renderNews(n) {
     var sec = el("section", { class: "part", id: "news" });
     var pages = n.pages || [];
-    var total = pages.length + 2;
+    var total = pages.length + 1;
     sec.appendChild(sectionHead("뉴스 요약", n.category, "매거진형 " + total + "장", function () { return newsAllText(n); }));
+
+    // 원문 기사 — 카드에 들어가지 않는 확인용 링크
+    var src = n.source || {};
+    sec.appendChild(el("div", { class: "source" }, [
+      el("span", { class: "source-label", text: "원문 기사" }),
+      src.url
+        ? el("a", { href: src.url, target: "_blank", rel: "noopener noreferrer" }, [
+            (src.press ? src.press + " · " : "") + (src.title || src.url)
+          ])
+        : el("span", { class: "warn", text: "원문 링크 없음" }),
+      src.url ? copyButton("링크 복사", src.url) : null
+    ]));
 
     // 표지
     var cover = n.coverTitle || [];
@@ -363,44 +354,6 @@
       ]));
     });
 
-    // 마무리
-    var terms = n.terms || [];
-    var src = n.source || {};
-    var closingText = terms.map(function (t) { return t.word + "\n" + t.desc; }).join("\n\n") +
-      "\n\n출처: " + src.press + ", 「" + src.title + "」";
-    var termRows = [];
-    terms.forEach(function (t, i) {
-      termRows.push(row({ label: "용어 " + (i + 1), value: t.word, big: true }));
-      termRows.push(row({ label: "설명", value: t.desc, countText: t.desc, max: LIMIT.termDesc }));
-    });
-    var termCountWarn = terms.length < 2 || terms.length > 3 ? "용어 " + terms.length + "개 (기준 2~3개)" : "";
-    if (termCountWarn) termRows.unshift(el("div", { class: "row" }, [el("div"), el("div", { class: "warn", text: termCountWarn })]));
-    var link = el("a", { href: src.url || "#", target: "_blank", rel: "noopener noreferrer", text: src.url || "" });
-    sec.appendChild(block(String(total), "마무리", closingText, termRows.concat([
-      row({ label: "출처 언론사", value: src.press }),
-      row({ label: "기사 제목", value: src.title }),
-      row({ label: "URL", value: [link], copy: src.url || "" })
-    ])));
-
-    // 미리보기
-    var cards = [];
-    cards.push(card([
-      el("div", { class: "c-tag", text: n.category }),
-      el("div", { class: "c-title", text: cover.join("\n") })
-    ], 1, true));
-    pages.forEach(function (p, i) {
-      cards.push(card([
-        el("div", { class: "c-head", text: p.heading }),
-        el("div", { class: "c-body" }, withMark(p.body, p.highlight))
-      ], i + 2));
-    });
-    cards.push(card([
-      el("div", { class: "c-head", text: "오늘의 용어" }),
-      el("div", { class: "c-body" }, terms.map(function (t) {
-        return el("div", { class: "c-term" }, [el("b", { text: t.word }), t.desc]);
-      }).concat([el("div", { class: "c-small", text: "출처: " + src.press + ", " + src.title })]))
-    ], total));
-    sec.appendChild(preview(cards));
     return sec;
   }
 
@@ -411,7 +364,7 @@
       out.push("");
       out.push("■ " + (i + 2) + "장 용어");
       out.push("용어: " + x.word);
-      (x.lines || []).forEach(function (l, j) { out.push("설명 " + (j + 1) + "줄: " + l); });
+      out.push("설명: " + x.desc);
       out.push("강조: " + x.highlight);
     });
     return out.join("\n");
@@ -431,66 +384,26 @@
     ]));
 
     list.forEach(function (x, i) {
-      var lines = x.lines || [];
-      var hlLine = lines.findIndex(function (l) { return x.highlight && l.indexOf(x.highlight) >= 0; });
-      var rows = [row({ label: "용어", value: x.word, big: true })];
-      lines.forEach(function (l, j) {
-        rows.push(row({
-          label: "설명 " + (j + 1) + "줄",
-          value: withMark(l, j === hlLine ? x.highlight : null),
-          copy: l,
-          countText: l, max: LIMIT.wordLine
-        }));
-      });
-      rows.push(row({
-        label: "강조",
-        value: x.highlight,
-        countText: x.highlight,
-        warnings: [
-          hlLine < 0 ? "강조 구절이 설명에 없음" : "",
-          lines.length !== 3 ? "설명 " + lines.length + "줄 (기준 3줄)" : ""
-        ]
-      }));
-      sec.appendChild(block(String(i + 2), x.word, x.word + "\n" + lines.join("\n"), rows));
+      var desc = String(x.desc || "");
+      var hlFound = x.highlight && desc.indexOf(x.highlight) >= 0;
+      var rows = [
+        row({ label: "용어", value: x.word, big: true }),
+        row({
+          label: "설명",
+          value: withMark(desc, hlFound ? x.highlight : null),
+          copy: desc,
+          countText: desc, max: LIMIT.wordDesc
+        }),
+        row({
+          label: "강조",
+          value: x.highlight,
+          countText: x.highlight,
+          warnings: [hlFound ? "" : "강조 구절이 설명에 없음"]
+        })
+      ];
+      sec.appendChild(block(String(i + 2), x.word, x.word + "\n" + desc, rows));
     });
-
-    var cards = [card([
-      el("div", { class: "c-tag", text: w.category }),
-      el("div", { class: "c-title", text: w.coverTitle })
-    ], 1, true)];
-    list.forEach(function (x, i) {
-      cards.push(card([
-        el("div", { class: "c-word", text: x.word }),
-        el("div", { class: "c-body c-lines" }, (x.lines || []).map(function (l) {
-          return el("div", null, withMark(l, x.highlight));
-        }))
-      ], i + 2));
-    });
-    sec.appendChild(preview(cards));
     return sec;
-  }
-
-  // ---------- 미리보기 ----------
-  function card(children, no, dark) {
-    return el("div", { class: "card" + (dark ? " dark" : "") }, children.concat([el("div", { class: "c-no", text: String(no) })]));
-  }
-
-  function preview(cards) {
-    return el("details", { class: "preview" }, [
-      el("summary", { text: "4:5 미리보기 — 글이 넘치는지 가늠용 (실제 디자인 아님)" }),
-      el("div", { class: "cards" }, cards)
-    ]);
-  }
-
-  function checkOverflow() {
-    document.querySelectorAll(".card").forEach(function (c) {
-      var old = c.querySelector(".c-over");
-      if (old) old.remove();
-      var body = c.querySelector(".c-body") || c;
-      if (body.scrollHeight > body.clientHeight + 1) {
-        c.appendChild(el("div", { class: "c-over", text: "넘침" }));
-      }
-    });
   }
 
   // ---------- 시작 ----------
@@ -511,14 +424,6 @@
   document.getElementById("history-info").textContent = h
     ? "history.js에 기록된 지난 회차: " + h.length + "건" + (h.length ? " (최근: " + h[h.length - 1].week + ")" : "")
     : "history.js를 불러오지 못했습니다.";
-
-  // 미리보기를 열 때와 폰트 로딩 후, 창 크기 변경 시 넘침을 다시 잰다
-  document.querySelectorAll("details.preview").forEach(function (d) {
-    d.addEventListener("toggle", function () { if (d.open) checkOverflow(); });
-  });
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(checkOverflow);
-  var rt;
-  window.addEventListener("resize", function () { clearTimeout(rt); rt = setTimeout(checkOverflow, 150); });
 })();
 </script>
 </body>
