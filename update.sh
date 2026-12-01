@@ -93,7 +93,21 @@ if ((n.pages || []).length !== 3) problems.push(`본문 ${(n.pages || []).length
   const b = len(p.body);
   if (b < 200 || b > 280) problems.push(`본문${i + 1} ${b}자 (200~280)`);
   if (!String(p.body).includes(p.highlight)) problems.push(`본문${i + 1} 강조 구절이 본문에 없음`);
+  // 2-5: 한 문장 40자 이내, 해요체, 묻고 답하는 말투 금지 (index.html과 같은 방식으로 문장을 나눈다)
+  String(p.body || "").replace(/([.?!])\s+/g, "$1\u0000").split("\u0000").map(s => s.trim()).filter(Boolean).forEach(s => {
+    if (len(s) > 40) problems.push(`본문${i + 1} 40자 넘는 문장 (${len(s)}자): ${s.slice(0, 20)}…`);
+    if (/\?$/.test(s)) problems.push(`본문${i + 1} 질문형 문장: ${s.slice(0, 20)}…`);
+    else if (!/요\.$/.test(s)) problems.push(`본문${i + 1} 해요체가 아닌 문장: ${s.slice(0, 20)}…`);
+  });
+  // 2-1: 소제목은 내용을 담은 명사구. 역할 이름이나 "~나", "?"로 끝나는 형식 금지
+  if (/(있었나|그런가|달라지나|[나까]\??|\?)$/.test(String(p.heading || "").trim())) problems.push(`본문${i + 1} 소제목이 질문형: ${p.heading}`);
 });
+// 2-1: 표지 제목은 질문형 금지
+(n.coverTitle || []).forEach(l => /\?\s*$/.test(l) && problems.push(`표지 제목이 질문형: ${l}`));
+// 2-6: 표지 제목 줄(8자 이상)이 원문 기사 제목에 그대로 들어 있으면 안 된다 (공백·문장부호 무시. 짧은 주어는 겹쳐도 된다)
+const norm = s => String(s || "").replace(/[\s,.'"‘’“”…·!?]/g, "");
+const srcTitle = norm(n.source && n.source.title);
+(n.coverTitle || []).forEach(l => { const t = norm(l); if (t.length >= 8 && srcTitle.includes(t)) problems.push(`표지 제목이 기사 제목과 같음: ${l}`); });
 if (!n.source || !/^https?:\/\//.test(n.source.url || "")) problems.push("원문 기사 URL 없음");
 
 // 용어 설명
