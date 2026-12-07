@@ -19,5 +19,12 @@ const HISTORY = [
     newsCategory: "경제",
     newsTopic: "11월 수출 1,216억 달러 역대 최대, 반도체 비중 첫 50% 돌파",
     words: ["무역수지", "HBM", "eSSD", "조업일수", "교역 규모", "데이터센터"]
+  },
+  {
+    week: "12월 2주차",
+    publishedAt: "2026-12-07",
+    newsCategory: "IT/과학",
+    newsTopic: "대국민 AI 서비스 '모두의 AI' 12월 15일 정식 출시",
+    words: ["컨소시엄", "베타테스트", "자연어", "데이터 배당", "에이전트 AI", "바우처"]
   }
 ];
