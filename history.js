@@ -19,5 +19,12 @@ const HISTORY = [
     newsCategory: "경제",
     newsTopic: "11월 수출 1,216억 달러 역대 최대, 반도체 비중 첫 50% 돌파",
     words: ["무역수지", "HBM", "eSSD", "조업일수", "교역 규모", "데이터센터"]
+  },
+  {
+    week: "12월 2주차",
+    publishedAt: "2026-12-14",
+    newsCategory: "경제",
+    newsTopic: "미 연준 기준금리 0.25%p 인상(4.00~4.25%), 올해 두 번째 인상",
+    words: ["기준금리", "점도표", "FOMC", "PCE 물가지수", "인플레이션", "GDP"]
   }
 ];
