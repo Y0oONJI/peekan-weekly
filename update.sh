@@ -40,7 +40,7 @@ SPEC.md를 읽고 이번 주 회차를 만들어줘.
 
 - 먼저 history.js를 읽고, 이미 다룬 뉴스 주제와 용어는 쓰지 말 것
 - content.js 전체를 새로 쓸 것. 뉴스 요약(표지 + 본문 3장 + 원문 기사 source)과 용어 설명(표지 + 용어 6개)을 둘 다 채울 것
-- week는 "N월 N주차 피칸 주간뉴스", publishedAt은 오늘 날짜(YYYY-MM-DD)로 쓸 것
+- week는 "N월 N주차 피칸 주간뉴스", publishedAt은 오늘 날짜(YYYY-MM-DD)로 쓸 것. 주차는 history.js 직전 회차에 1을 더하지 말고 SPEC.md 3-1 "주차 계산"대로 오늘 날짜로 계산할 것
 - history.js 배열 맨 뒤에 이번 회차 항목을 추가할 것. 기존 항목은 건드리지 말 것
 - history.js의 words에는 용어 설명 list의 용어를 모두 넣을 것
 - SPEC.md 2번의 카테고리 규칙, 분량, 중복 방지, 작성 규칙, 저작권 규칙을 지킬 것
@@ -82,6 +82,23 @@ try { OLD = load(process.argv[2], "HISTORY"); } catch (e) { OLD = []; }
 // history: 기존 항목 보존 + 1건 추가
 if (H.length !== OLD.length + 1) problems.push(`history 항목 수 ${OLD.length} → ${H.length} (1건 추가가 정상)`);
 OLD.forEach((h, i) => { if (JSON.stringify(h) !== JSON.stringify(H[i])) problems.push(`history ${i + 1}번째 기존 항목이 바뀜`); });
+
+// 주차: 발행일이 속한 주(월~일)의 목요일이 있는 달과, 그 목요일 날짜를 7로 나눈 올림 (SPEC.md 3-1)
+const weekOf = ymd => {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(ymd || ""));
+  if (!m) return null;
+  const d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]));
+  d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7) + 3); // 그 주 목요일
+  return `${d.getUTCMonth() + 1}월 ${Math.ceil(d.getUTCDate() / 7)}주차`;
+};
+const expectWeek = weekOf(C.publishedAt);
+const last = H[H.length - 1] || {};
+if (!expectWeek) problems.push(`publishedAt 형식 오류: ${C.publishedAt} (YYYY-MM-DD)`);
+else {
+  if (C.week !== `${expectWeek} 피칸 주간뉴스`) problems.push(`content.js week "${C.week}" → "${expectWeek} 피칸 주간뉴스"가 정상 (발행일 ${C.publishedAt} 기준)`);
+  if (last.week !== expectWeek) problems.push(`history.js 새 항목 week "${last.week}" → "${expectWeek}"가 정상`);
+  if (last.publishedAt !== C.publishedAt) problems.push(`history.js 새 항목 publishedAt ${last.publishedAt}이 content.js ${C.publishedAt}와 다름`);
+}
 
 // 뉴스 요약
 const n = C.news || {};
